@@ -12,7 +12,7 @@ async function meals(env,day){const q=day?env.DB.prepare('SELECT payload FROM me
 async function settings(env){const r=await env.DB.prepare('SELECT payload FROM settings WHERE id=1').first();return r?JSON.parse(r.payload):defaultGoals}
 function checkImage(s){if(typeof s!=='string'||s.length>8_000_000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(s))throw err('Use a JPEG, PNG or WebP image under 6 MB')}
 export default {async fetch(req,env){const u=new URL(req.url);if(!u.pathname.startsWith('/api/'))return env.ASSETS?env.ASSETS.fetch(req):new Response('BiteWise API',{status:404});const origin=req.headers.get('Origin');const allowed=(env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);const h={'Vary':'Origin','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'600'};if(origin){if(origin!==u.origin&&!allowed.includes(origin)&&!allowed.includes('*'))return response({error:'Origin not allowed. Configure ALLOWED_ORIGINS for Even Hub.'},403,h);h['Access-Control-Allow-Origin']=origin}if(req.method==='OPTIONS')return new Response(null,{status:204,headers:h});try{
- if(u.pathname==='/api/health'&&req.method==='GET')return response({ok:true,version:'0.1.0'},200,h);
+ if(u.pathname==='/api/health'&&req.method==='GET')return response({ok:true,version:'0.4.0'},200,h);
  if(!env.APP_TOKEN||env.APP_TOKEN.length<24)throw err('Server access token not configured',503);
  if(!await equal(req.headers.get('Authorization')||'','Bearer '+env.APP_TOKEN))throw err('Incorrect access token',401);
  const p=u.pathname,m=req.method;
