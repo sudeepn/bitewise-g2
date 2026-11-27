@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {decodeGesture} from '../src/glass-events.js';
+test('R1 and both temple taps with omitted zero event type',()=>{for(const eventSource of [1,2,3])assert.equal(decodeGesture({sysEvent:{eventSource}}),0);assert.equal(decodeGesture({sysEvent:{eventSource:2,eventType:0}}),0)});
+test('explicit scroll and double tap take precedence over absent type',()=>{assert.equal(decodeGesture({sysEvent:{eventSource:2},textEvent:{eventType:1}}),1);assert.equal(decodeGesture({listEvent:{eventType:2}}),2);assert.equal(decodeGesture({sysEvent:{eventSource:2,eventType:3}}),3)});
+test('audio, IMU, empty, lifecycle or long press never becomes a tap',()=>{for(const e of [{},{sysEvent:{}},{sysEvent:{eventSource:0}},{sysEvent:{imuData:{x:1},eventSource:2}},{audioEvent:{},sysEvent:{eventSource:2}},{sysEvent:{eventType:9,eventSource:2}}])assert.equal(decodeGesture(e),null);assert.equal(decodeGesture({sysEvent:{eventType:5}}),5)});
+test('native text/list tap compatibility',()=>{assert.equal(decodeGesture({textEvent:{containerID:1}}),0);assert.equal(decodeGesture({listEvent:{eventType:0}}),0)});

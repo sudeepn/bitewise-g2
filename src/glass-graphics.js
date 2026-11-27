@@ -1,8 +1,11 @@
 import {primaryKeys,secondaryKeys,budget,shortLabels} from './budget.js';
 import {totals,metric} from './core.js';
 import {impactRows,amount,compactNote} from './impact.js';
-export const TILE_LAYOUT=Array.from({length:4},(_,i)=>({containerID:10+i,containerName:'tile'+i,xPosition:(i%2)*288,yPosition:Math.floor(i/2)*144,width:288,height:144,zOrderIndex:2+i}));
-export const EVENT_LAYER={containerID:1,containerName:'main',xPosition:0,yPosition:0,width:576,height:288,zOrderIndex:1,content:' ',isEventCapture:1,borderWidth:0,borderColor:0,paddingLength:0};
+// Keep native event capture separate from images; some firmware rejects wide tiles.
+export const TILE_LAYOUT=Array.from({length:4},(_,i)=>({containerID:10+i,containerName:'tile'+i,xPosition:(i%2)*288,yPosition:Math.floor(i/2)*120,width:288,height:120,zOrderIndex:2+i}));
+export const COMPACT_TILES=Array.from({length:4},(_,i)=>({containerID:10+i,containerName:'tile'+i,xPosition:i*144,yPosition:0,width:144,height:144,zOrderIndex:2+i}));
+export const EVENT_LAYER={containerID:1,containerName:'main',xPosition:0,yPosition:240,width:576,height:48,zOrderIndex:1,content:'Swipe: options | Tap: select',isEventCapture:1,borderWidth:0,borderColor:0,paddingLength:2};
+export function actionLayer(data,compact=false){const {options,selection}=data;const selected=options[selection];const action=selected?`> ${selected.label} (${selection+1}/${options.length})`:' ';let content=action+'\nSwipe: options | Tap: select';if(compact){if(data.kind==='review'){content=data.items.map(i=>i.name).join(', ').slice(0,52)+'\nSolid: logged / Striped: proposed\n'+action+'\nSwipe: options | Tap: select';}else{content='Daily totals / your configured goals\n'+action+'\nSwipe: options | Tap: select'}}return {...EVENT_LAYER,yPosition:compact?144:240,height:compact?144:48,content:content.trim()||'BiteWise'}}
 export const palette={preview:{bg:'#08120b',bright:'#b7ffc0',text:'#a9f7ad',muted:'#80ba87',line:'#365b3e',track:'#29462e',meal:'#5b8d61'},device:{bg:'#000000',bright:'#ffffff',text:'#eeeeee',muted:'#bbbbbb',line:'#666666',track:'#444444',meal:'#999999'}};
 function txt(c,s,x,y,size,color,weight=400,align='left',max=Infinity){c.font=`${weight} ${size}px Arial, sans-serif`;c.fillStyle=color;c.textAlign=align;c.textBaseline='alphabetic';s=String(s??'');if(c.measureText(s).width>max){while(s.length&&c.measureText(s+'…').width>max)s=s.slice(0,-1);s+='…'}c.fillText(s,x,y)}
 function rect(c,x,y,w,h,fill,r=0){if(w<=0||h<=0)return;c.fillStyle=fill;c.beginPath();if(r&&c.roundRect)c.roundRect(x,y,w,h,Math.min(r,w/2,h/2));else c.rect(x,y,w,h);c.fill()}
@@ -17,7 +20,19 @@ function generic(c,p,data){const [title,...rest]=data.body.split('\n');header(c,
 export function drawCanvas(canvas,data,mode='preview'){
  canvas.width=576;canvas.height=288;const c=canvas.getContext('2d');if(!c)throw Error('Canvas unavailable');const p=palette[mode];rect(c,0,0,576,288,p.bg);if(data.kind==='dashboard')dashboard(c,p,data);else if(data.kind==='review')review(c,p,data);else generic(c,p,data);return canvas;
 }
-export function tileImages(canvas,makeCanvas=()=>document.createElement('canvas')){return TILE_LAYOUT.map(t=>{const tile=makeCanvas();tile.width=t.width;tile.height=t.height;tile.getContext('2d').drawImage(canvas,t.xPosition,t.yPosition,t.width,t.height,0,0,t.width,t.height);const png=tile.toDataURL('image/png');return {containerID:t.containerID,containerName:t.containerName,png}})}
-export function pngBytes(png){return Array.from(atob(png.split(',')[1]),c=>c.charCodeAt(0))}
-// Serial transfer, only changed tiles on an existing image page. Never overlap SDK image sends.
-export async function sendTiles(bridge,tiles,previous={}){const next={...previous};for(const t of tiles){if(previous[t.containerID]===t.png)continue;const status=await bridge.updateImageRawData({containerID:t.containerID,containerName:t.containerName,imageData:pngBytes(t.png)});if(status!=='success')throw Error('Image transfer: '+status);next[t.containerID]=t.png}return next}
+// SDK >=0.0.12 transport: 2 gray pixels per byte, high nibble is left pixel.
+export function packGray4(rgba,width,height){
+ if(!Number.isInteger(width)||width%2||rgba.length!==width*height*4)throw Error('Invalid gray4 dimensions');
+ const bytes=new Uint8Array(width*height/2);
+ const lum=i=>Math.round((.299*rgba[i]+.587*rgba[i+1]+.114*rgba[i+2])*(rgba[i+3]/255)/17);
+ for(let i=0,j=0;i<rgba.length;i+=8,j++)bytes[j]=(lum(i)<<4)|lum(i+4);
+ return bytes;
+}
+export function tileImages(canvas,layout=TILE_LAYOUT){const c=canvas.getContext('2d');return layout.map(t=>{const rgba=c.getImageData(t.xPosition,t.yPosition,t.width,t.height).data;return {...t,bytes:packGray4(rgba,t.width,t.height)}})}
+export function sameBytes(a,b){return !!a&&a.length===b.length&&b.every((v,i)=>v===a[i])}
+export async function sendTiles(bridge,tiles,previous={}){const next={...previous};for(const t of tiles){if(sameBytes(previous[t.containerID],t.bytes))continue;const status=await bridge.updateImageRawData({containerID:t.containerID,containerName:t.containerName,imageData:Array.from(t.bytes)});if(status!=='success')throw Error(`${t.width}x${t.height} tile ${t.containerID}: ${status}`);next[t.containerID]=t.bytes}return next}
+// Compact hardware-safe layout: 4 narrow tiles across the top, native controls below.
+export function drawCompact(canvas,data){canvas.width=576;canvas.height=288;const c=canvas.getContext('2d'),p=palette.device;rect(c,0,0,576,288,p.bg);const isReview=data.kind==='review';header(c,p,isReview?'BEFORE YOU EAT':'BITEWISE',isReview?'NOT LOGGED':(data.secondary?'MORE':'TODAY'));
+ const ks=data.secondary?secondaryKeys:primaryKeys;const t=totals(data.meals.flatMap(m=>m.items));const rows=isReview?impactRows(data.meals,data.items,data.goals,ks):null;
+ ks.forEach((k,i)=>{const x=12+i%2*282,y=39+Math.floor(i/2)*34,r=rows?.[i],b=r?r.projected:budget(t,k,data.goals,data.meals.length);txt(c,shortLabels[k],x,y+12,14,p.text,500,'left',108);txt(c,`${amount(b)}${b.goal===null?'':'/'+b.goal} ${b.unit}`,x+263,y+12,14,p.bright,700,'right',150);if(b.ratio!==null)bar(c,p,x,y+17,263,b,r?r.used:Math.min(1,b.ratio),r?r.proposed:0);});return canvas;
+}
