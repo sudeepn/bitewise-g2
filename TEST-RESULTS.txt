@@ -1,0 +1,58 @@
+
+> bitewise-g2@0.1.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# (node:677) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unknown values remain unknown; partial subtotal marked
+ok 1 - unknown values remain unknown; partial subtotal marked
+  ---
+  duration_ms: 3.277615
+  type: 'test'
+  ...
+# Subtest: validate dates and reject invalid nutrients
+ok 2 - validate dates and reject invalid nutrients
+  ---
+  duration_ms: 2.457969
+  type: 'test'
+  ...
+# Subtest: private API rejects unauthorized users, supports opaque webview origin
+ok 3 - private API rejects unauthorized users, supports opaque webview origin
+  ---
+  duration_ms: 54.816067
+  type: 'test'
+  ...
+# Subtest: meal save, idempotency, conflict, date filter, delete
+ok 4 - meal save, idempotency, conflict, date filter, delete
+  ---
+  duration_ms: 17.137037
+  type: 'test'
+  ...
+# Subtest: settings and data deletion
+ok 5 - settings and data deletion
+  ---
+  duration_ms: 17.660908
+  type: 'test'
+  ...
+# Subtest: AI analysis does not save, carries context, enforces quota
+ok 6 - AI analysis does not save, carries context, enforces quota
+  ---
+  duration_ms: 15.306611
+  type: 'test'
+  ...
+# Subtest: WAV wraps 16kHz mono PCM, escaping prevents HTML injection
+ok 7 - WAV wraps 16kHz mono PCM, escaping prevents HTML injection
+  ---
+  duration_ms: 0.700432
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 251.5138

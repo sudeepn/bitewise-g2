@@ -1,0 +1,10 @@
+{
+  "$schema":"node_modules/wrangler/config-schema.json",
+  "name":"bitewise",
+  "main":"worker/index.mjs",
+  "compatibility_date":"2026-11-27",
+  "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":["/api/*"]},
+  "d1_databases":[{"binding":"DB","database_name":"bitewise","database_id":"REPLACE_WITH_D1_DATABASE_ID","migrations_dir":"migrations"}],
+  "vars":{"OPENAI_MODEL":"gpt-4.1-mini","TRANSCRIBE_MODEL":"gpt-4o-mini-transcribe","ALLOWED_ORIGINS":"*","DAILY_AI_LIMIT":"100"},
+  "observability":{"enabled":false}
+}

@@ -1,0 +1,35 @@
+name: Build BiteWise
+on:
+  workflow_dispatch:
+    inputs:
+      worker_url:
+        description: 'Deployed Worker HTTPS origin (required to package G2 app)'
+        required: true
+        type: string
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Package Even Hub app
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VITE_API_URL: ${{ inputs.worker_url }}
+        run: npm run pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bitewise-build
+          path: |
+            dist/
+            bitewise.ehpk
+          if-no-files-found: error

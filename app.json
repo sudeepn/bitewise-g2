@@ -1,0 +1,33 @@
+{
+  "package_id": "com.bitewise.nutrition",
+  "edition": "202601",
+  "name": "BiteWise",
+  "version": "0.1.0",
+  "min_app_version": "2.0.0",
+  "min_sdk_version": "0.0.14",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Analyze food and sync your private nutrition diary.",
+      "whitelist": [
+        "https://replace-me.workers.dev"
+      ]
+    },
+    {
+      "name": "g2-microphone",
+      "desc": "Record a voice command when you start listening."
+    },
+    {
+      "name": "camera",
+      "desc": "Photograph a meal, label or menu using your phone."
+    },
+    {
+      "name": "album",
+      "desc": "Select an existing food photo."
+    }
+  ],
+  "supported_languages": [
+    "en"
+  ]
+}
