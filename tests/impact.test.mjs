@@ -12,7 +12,7 @@ test('brand and version match in app metadata, browser, and backend; stable pack
 test('gray4 conversion packs high nibble first and handles transparency',()=>{assert.deepEqual([...packGray4(Uint8Array.from([255,255,255,255,0,0,0,255,136,136,136,255,255,255,255,0]),2,2)],[0xf0,0x80]);assert.throws(()=>packGray4(new Uint8Array(4),1,1));});
 test('serial gray4 transfer skips unchanged tiles and detects failure',async()=>{const tiles=TILE_LAYOUT.map(t=>({...t,bytes:new Uint8Array(t.width*t.height/2).fill(0xab)}));let active=0,calls=0;const bridge={async updateImageRawData(v){assert.equal(active++,0);assert.equal(v.imageData.length,288*120/2);assert.equal(v.imageData[0],0xab);calls++;await Promise.resolve();active--;return 'success'}};const prev=await sendTiles(bridge,tiles);assert.equal(calls,4);await sendTiles(bridge,tiles,prev);assert.equal(calls,4);await assert.rejects(sendTiles({updateImageRawData:async()=> 'sendFailed'},tiles),/sendFailed/)});
 
-test('both graphical modes draw all action labels and a highlighted selected button',()=>{const labels=[],rects=[];const ctx={font:'',fillStyle:'',beginPath(){},rect(x,y,w,h){rects.push([x,y,w,h,this.fillStyle])},roundRect(x,y,w,h){this.rect(x,y,w,h)},fill(){},measureText(s){return {width:s.length*7}},fillText(s,x,y){labels.push([s,x,y])}};const data={kind:'dashboard',meals:[],goals:{},options:[{label:'Speak / log food',short:'Speak / Log'},{label:'Scan food photo',short:'Scan food'},{label:'Scan restaurant menu',short:'Menu'},{label:'More',short:'More ›'}],selection:1,time:'12:00'};for(const draw of [(canvas,d)=>drawCanvas(canvas,d,'device'),drawCompact]){labels.length=0;rects.length=0;draw({getContext:()=>ctx},data);assert.deepEqual(labels.filter(v=>v[2]===269).map(v=>v[0]),['Speak / Log','Scan food','Menu','More ›']);assert.ok(rects.some(([x,y,w,h])=>x===152&&y===250&&w===134&&h===28));}});
+test('both graphical modes draw all action labels and a highlighted selected button',()=>{const labels=[],rects=[];const ctx={font:'',fillStyle:'',beginPath(){},rect(x,y,w,h){rects.push([x,y,w,h,this.fillStyle])},roundRect(x,y,w,h){this.rect(x,y,w,h)},fill(){},measureText(s){return {width:s.length*7}},fillText(s,x,y){labels.push([s,x,y])}};const data={kind:'dashboard',meals:[],goals:{},options:[{label:'Ask or log by voice',short:'Ask / Log'},{label:'Scan food photo',short:'Scan food'},{label:'Scan restaurant menu',short:'Scan Menu'},{label:'Food Diary',short:'Food Diary'}],selection:1,time:'12:00'};for(const draw of [(canvas,d)=>drawCanvas(canvas,d,'device'),drawCompact]){labels.length=0;rects.length=0;draw({getContext:()=>ctx},data);assert.deepEqual(labels.filter(v=>v[2]===269).map(v=>v[0]),['Ask / Log','Scan food','Scan Menu','Food Diary']);assert.ok(rects.some(([x,y,w,h])=>x===152&&y===250&&w===134&&h===28));}});
 
 test('review chart expands beyond goal and retains proposed portion, including when already over',async()=>{const {impactGeometry,impactEquation}=await import('../src/impact.js');const row=(a,b)=>impactRows([{items:[item({sugar:a})]}],[item({sugar:b})],goals,['sugar'])[0];for(const [a,b] of [[35,30],[55,10]]){const r=row(a,b),g=impactGeometry(r);assert.ok(Math.abs(g.used-a/(a+b))<1e-9);assert.ok(Math.abs(g.proposed-b/(a+b))<1e-9);assert.ok(Math.abs(g.marker-50/(a+b))<1e-9);assert.equal(impactEquation(r),`${a} + ${b} → ${a+b}/50 g`)}assert.deepEqual(impactGeometry(row(10,5)),{used:.2,proposed:.1,marker:1});assert.equal(impactGeometry(impactRows([], [item({sugar:10})],{},['sugar'])[0]),null)});
 test('review explicitly identifies unknown and partial intake in equation',async()=>{const {impactGeometry,impactEquation,itemAmount}=await import('../src/impact.js');const r=impactRows([{items:[item({sugar:null})]}],[item({sugar:30})],goals,['sugar'])[0];assert.equal(impactEquation(r),'? + 30 → ≥30/50 g');assert.equal(itemAmount(r),'30 g');assert.equal(impactGeometry(r).used,0);assert.equal(impactGeometry(impactRows([], [item({sugar:null})],goals,['sugar'])[0]),null)});
@@ -31,12 +31,35 @@ test('six nutrient cells fit in every graphic mode, with exactly two review acti
 });
 test('review actions and navigation omit half, correct, and more nutrition',async()=>{const {readFile}=await import('node:fs/promises');const s=await readFile(new URL('../src/main.js',import.meta.url),'utf8');const review=s.match(/const reviewOptions=.*?;\n/)[0];assert.match(review,/Confirm & log/);assert.match(review,/Discard/);assert.doesNotMatch(review,/Half|Correct|More/);assert.doesNotMatch(s,/More nutrition|reviewExtra|id="half"|id="correct"/)});
 
-test('home and review share nutrient grid positions and goal markers without drawing an unlogged meal on home',async()=>{
+test('home and review share nutrient grid positions, omit goal markers and avoid drawing an unlogged meal on home',async()=>{
  const {shortLabels,allNutritionKeys}=await import('../src/budget.js');const {palette}=await import('../src/glass-graphics.js');
  const texts=[],rects=[],strokes=[];const ctx={font:'',fillStyle:'',beginPath(){},rect(x,y,w,h){rects.push([x,y,w,h,this.fillStyle])},roundRect(x,y,w,h){this.rect(x,y,w,h)},fill(){},measureText(s){return {width:s.length*6}},fillText(s,x,y){texts.push([s,x,y])},save(){},restore(){},clip(){},moveTo(){},lineTo(){},stroke(){strokes.push(this.lineWidth)}};
  const data={meals:[{items:[item(Object.fromEntries(keys.map(k=>[k,65])))]}],items:[item(Object.fromEntries(keys.map(k=>[k,10])))],goals:Object.fromEntries(keys.map(k=>[k,50])),options:[],selection:0,time:'12:00'};
  const labels=()=>texts.filter(([s])=>Object.values(shortLabels).includes(s));
- drawCanvas({getContext:()=>ctx},{...data,kind:'dashboard'},'device');const home=labels();assert.equal(home.length,6);assert.equal(strokes.length,0);assert.ok(texts.some(([s])=>s==='65/50 g'));assert.ok(texts.some(([s])=>s==='15 g over'));assert.ok(texts.some(([s])=>s==='Goal met'));assert.equal(rects.filter(([, ,w,h,c])=>w===2&&h===17&&c===palette.device.bright).length,6);
- texts.length=0;rects.length=0;drawCanvas({getContext:()=>ctx},{...data,kind:'review'},'device');assert.deepEqual(labels(),home);assert.ok(strokes.length>0);
+ drawCanvas({getContext:()=>ctx},{...data,kind:'dashboard'},'device');const home=labels();assert.equal(home.length,6);assert.equal(strokes.length,0);assert.ok(texts.some(([s])=>s==='65/50 g'));assert.ok(texts.some(([s])=>s==='15 g over'));assert.ok(texts.some(([s])=>s==='Goal met'));assert.equal(rects.filter(([, ,w,h,c])=>w===2&&h===17&&c===palette.device.bright).length,0);
+ texts.length=0;rects.length=0;drawCanvas({getContext:()=>ctx},{...data,kind:'review'},'device');assert.deepEqual(labels(),home);assert.ok(strokes.length>0);assert.equal(rects.filter(([, ,w,h,c])=>w===2&&h===17&&c===palette.device.bright).length,0);assert.ok(!texts.some(([s])=>s.includes('goal/max')));
  texts.length=0;drawCanvas({getContext:()=>ctx},{...data,kind:'dashboard',meals:[]},'device');assert.ok(texts.some(([s])=>s==='Today: 0 meals logged · 0 kcal'));assert.ok(texts.some(([s])=>s==='0/50 g'));
+});
+
+test('simplified labels and no goal-marker UI across G2 and phone',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const graphics=await readFile(new URL('../src/glass-graphics.js',import.meta.url),'utf8');
+ assert.match(main,/short:'Scan Menu'/);
+ assert.doesNotMatch(main,/short:'Menu'|class="impact-marker"|class="swatch goal-marker"/);
+ assert.doesNotMatch(graphics,/Consumed today · intake \/ daily goal|goal\/max|\|: goal/);
+ for(const mode of graphicsModes){const data={kind:'review',items:[item({kcal:100})],options:[{label:'Log meal'}],selection:0};assert.doesNotMatch(graphicsLayout(data,mode).action.content,/\|: goal|goal\/max/)}
+});
+
+
+test('Food Diary opens directly from home, resets to today and refreshes without a More submenu',async()=>{
+ const {readFile}=await import('node:fs/promises');const {runInNewContext}=await import('node:vm');
+ const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ const definition=source.match(/^const homeOptions=.*;$/m)[0];
+ const state={historyIndex:4,day:'2026-11-27'};const calls=[];const refresh=()=>{};
+ const options=runInNewContext(definition+'\nhomeOptions()', {state,dayOf:()=> '2026-11-28',go:screen=>calls.push(screen),refresh,run:fn=>{assert.equal(fn,refresh);calls.push('refresh')}});
+ assert.equal(Array.from(options,o=>o.short).join('|'),'Ask / Log|Scan food|Scan Menu|Food Diary');
+ options[3].act();assert.equal(state.historyIndex,0);assert.equal(state.day,'2026-11-28');assert.deepEqual(calls,['history','refresh']);
+ assert.doesNotMatch(source,/moreOptions|Refresh today|go\('more'\)|screen==='more'/);
+ assert.match(source,/visibilitychange',syncOnReturn/);
 });

@@ -111,3 +111,11 @@ The home, meal preview, diary and daily goal editor prioritize calories, total s
 The default G2 action is now **Ask / Log**. Tap, speak, and tap again to finish. Ask a question about today's logged intake, compare two foods (e.g. “Rice or two rotis?”), preview a possible meal, or describe something you consumed. A comparison shows estimated calories, total sugar and protein for each option plus the projected daily totals. Choose Preview 1 or Preview 2 to see the full six-nutrient impact. Only **Log meal** writes to the diary. Use Ask to follow up; Home clears the short conversation. The assistant uses the current logged diary, optional nutrition goals and recent meals; estimates and advice are not medical guidance. The phone remains optional for voice workflows while the Even Hub app is open and connected.
 
 Upgrade: deploy the Worker first (comparison response schema changed), then build and upload the new EHPK. No D1 migration or secret changes are required. Test voice questions, comparison, preview, discard and confirm on physical G2 before publishing.
+
+### v0.6.1: Simplified display
+
+Removed goal marker lines and redundant home subtitle; daily goal values and striped proposed intake remain visible. Renamed the menu action to Scan Menu.
+
+### v0.6.2: Direct food diary
+
+The fourth home action opens Food Diary directly, resets to today and refreshes the diary. The More submenu and manual Refresh today action have been removed. Existing refresh after meal logging and on return to the foreground remains.

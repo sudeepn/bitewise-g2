@@ -11,12 +11,12 @@ export const COMPACT_TILES=LEGACY_COMPACT_TILES.map(t=>({...t,yPosition:144}));
 export const EVENT_LAYER={containerID:1,containerName:'main',xPosition:0,yPosition:240,width:576,height:48,zOrderIndex:1,content:'Before You Eat',isEventCapture:1,borderWidth:0,borderColor:0,paddingLength:2};
 export function legacyActionLayer(data,compact=false){
  const {options,selection}=data;const selected=options[selection];const action=selected?`> ${selected.label} (${selection+1}/${options.length})`:' ';
- const detail=data.kind==='compare'?'Compare · Not logged':data.kind==='review'?'This item: '+itemSummary(data)+'\nProjected: today + item → day / goal\nSolid: today | Lines: item | |: goal':'Daily totals / your configured goals';
- return {...EVENT_LAYER,yPosition:compact?144:240,height:compact?144:48,content:compact?detail+'\n'+action:action};
+ const detail=data.kind==='compare'?'Compare · Not logged':data.kind==='review'?'This item: '+itemSummary(data)+'\nProjected: today + item → day / goal\nSolid: today · Lines: item':'';
+ return {...EVENT_LAYER,yPosition:compact?144:240,height:compact?144:48,content:compact?[detail,action].filter(Boolean).join('\n'):action};
 }
 export function actionLayer(data,compact=false){
  const heading=data.kind==='compare'?'Before You Eat · Compare':data.kind==='review'?'Before You Eat · Not logged':'Before You Eat · Today';
- const detail=data.kind==='compare'?`\nEstimated servings · Not logged\n${data.message.slice(0,120)}`:data.kind==='review'?`\nThis item: ${itemSummary(data)}\nProjected: today + item → day / goal\nSolid: today | Lines: item | |: goal`:'';
+ const detail=data.kind==='compare'?`\nEstimated servings · Not logged\n${data.message.slice(0,120)}`:data.kind==='review'?`\nThis item: ${itemSummary(data)}\nProjected: today + item → day / goal\nSolid: today · Lines: item`:'';
  return {...EVENT_LAYER,yPosition:0,height:compact?144:48,content:heading+(compact?detail:'')};
 }
 export const palette={preview:{bg:'#08120b',bright:'#b7ffc0',text:'#a9f7ad',muted:'#80ba87',line:'#365b3e',track:'#29462e',meal:'#5b8d61'},device:{bg:'#000000',bright:'#ffffff',text:'#eeeeee',muted:'#bbbbbb',line:'#666666',track:'#444444',meal:'#999999'}};
@@ -34,14 +34,13 @@ function dashboard(c,p,data){
  const {meals,goals,options,selection,time}=data,t=totals(meals.flatMap(m=>m.items));
  header(c,p,'Before You Eat',`TODAY · ${time}`);
  txt(c,`Today: ${meals.length} ${meals.length===1?'meal':'meals'} logged · ${meals.length?metric(t,'kcal'):'0 kcal'}`,12,64,18,p.bright,700,'left',552);
- txt(c,'Consumed today · intake / daily goal',12,82,14,p.text,600,'left',552);
  nutritionGrid(c,p,data);
- txt(c,'Solid = today   | = goal/max   ≥ = partial',12,237,13,p.text,500,'left',552);
+ txt(c,'≥ = partial',12,237,13,p.text,500,'left',552);
  footer(c,p,options,selection);
 }
 function itemSummary(data){return `${data.items.map(i=>i.name).join(', ').slice(0,38)} · ${metric(totals(data.items),'kcal')}`}
-// High-contrast wide strokes survive 4-bit grayscale quantization. Draw the goal
-// marker even at 100%, and preserve visible added intake beyond the daily limit.
+// High-contrast wide strokes survive 4-bit grayscale quantization.
+// Preserve visible added intake beyond the daily limit.
 function impactBar(c,p,x,y,w,h,row){
  const g=impactGeometry(row);if(!g)return;impactBarGeometry(c,p,x,y,w,h,g);
 }
@@ -54,10 +53,8 @@ function impactBarGeometry(c,p,x,y,w,h,g){
   for(let d=-h;d<span+h;d+=8){c.beginPath();c.moveTo(left+d,y+h);c.lineTo(left+d+h,y);c.stroke()}
   c.restore();rect(c,left,y,span,1,p.bright);rect(c,left,y+h-1,span,1,p.bright);
  }
- const marker=Math.min(x+w-2,Math.max(x+1,x+w*g.marker));
- rect(c,marker-2,y-2,5,h+4,p.bg);rect(c,marker,y-3,2,h+6,p.bright);
 }
-// Both screens share the same nutrient positions, typography and goal-marker bars.
+// Both screens share the same nutrient positions, typography and progress bars.
 function dailyStatus(b){
  if(b.value===null)return 'Unknown';
  if(b.goal===null)return 'No goal';
@@ -85,7 +82,7 @@ function review(c,p,data){
  fitText(c,metric(totals(data.items),'kcal'),564,64,18,p.bright,700,'right',150);
  txt(c,'Projected day if eaten · after / daily goal',12,82,14,p.text,600,'left',552);
  nutritionGrid(c,p,data);
- txt(c,'Solid = today   /// = this item   | = goal/max   ≥ = partial',12,237,13,p.text,500,'left',552);
+ txt(c,'Solid = today   /// = this item   ≥ = partial',12,237,13,p.text,500,'left',552);
  footer(c,p,options,selection);
 }
 function compactGrid(c,p,data,top,step){
@@ -116,7 +113,7 @@ function compareGrid(c,p,data,top,compact=false){
     const g=impactGeometry(r);if(g){const axis=Math.max(goal,...choices.map(ch=>ch.rows[j].projected.value??0));
      const scale=axis/Math.max(goal,(r.current.value??0)+(r.meal.value??0));
      // Draw a shared-axis version of the same solid/striped chart.
-     impactBarGeometry(c,p,x,y+17,w,9,{used:g.used/scale,proposed:g.proposed/scale,marker:g.marker/scale});
+     impactBarGeometry(c,p,x,y+17,w,9,{used:g.used/scale,proposed:g.proposed/scale});
     }
     fitText(c,compactNote(b),x,y+38,12,p.text,400,'left',w);
    }
