@@ -1,4 +1,4 @@
-# BiteWise · Nutrition in sight
+# Before You Eat · Know before you bite
 
 **Your watch knows what you burn. Your glasses should know what you eat.**
 
@@ -27,7 +27,7 @@ Use GitHub Codespaces (or a cloud IDE / Devin connected to a new repository). No
 4. In GitHub repository Settings > Secrets and variables > Actions, add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `OPENAI_API_KEY`, `APP_TOKEN`. Create a scoped Cloudflare API token with Workers Scripts Edit and D1 Edit for your account; include additional account permissions only if deployment specifically requests them. Never commit secrets, and never use your OpenAI key as the client access token.
 5. Commit and push code (including the database ID, which is a resource identifier, not a secret). On GitHub Actions, run **Deploy Cloudflare Worker**. Read the deployment output or Cloudflare dashboard to obtain the HTTPS `workers.dev` URL. On first deployment the workflow sets the two Worker secrets after code deployment; until then the API is fail-closed. A failed workflow can be rerun after fixing its configuration.
 6. Open the Worker URL in Safari. Enter your private APP_TOKEN (URL can be blank on the hosted web app). Test text: `I had one cup of coffee with milk and two teaspoons of sugar`. Confirm the proposed meal and inspect Today's nutrition and History. Next upload a label photo and a restaurant menu. Ensure the label values and units make sense before logging.
-7. In GitHub Actions run **Build BiteWise** manually. Supply your bare HTTPS Worker origin, e.g. `https://bitewise.YOUR-SUBDOMAIN.workers.dev` (no path). The script patches the Even Hub network whitelist and builds the app against the configured origin. Download the `bitewise-build` artifact, unzip, and locate `bitewise.ehpk`. The EHPK is built by the workflow, not included in this source archive.
+7. In GitHub Actions run **Build Before You Eat** manually. Supply your bare HTTPS Worker origin, e.g. `https://bitewise.YOUR-SUBDOMAIN.workers.dev` (no path). The script patches the Even Hub network whitelist and builds the app against the configured origin. Download the `bitewise-build` artifact, unzip, and locate `bitewise.ehpk`. The EHPK is built by the workflow, not included in this source archive.
 8. Sign in to [Even Hub developer portal](https://evenhub.evenrealities.com/) using the same account as your phone app. Create a private app / upload the EHPK under package ID `com.bitewise.nutrition` (change to your own unique reverse-domain ID if required before packaging). Install the private build via the Even Realities app (Me > Apps > Private builds, or the current equivalent). Enter the same private token in the app's phone UI; the Worker origin is prefilled. Grant camera/album/microphone permissions when asked. Test on G2 and R1.
 
 **Alternative terminal deployment** from Codespaces or any Node 22 environment:

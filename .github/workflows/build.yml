@@ -1,4 +1,4 @@
-name: Build BiteWise
+name: Build Before You Eat
 on:
   workflow_dispatch:
     inputs:

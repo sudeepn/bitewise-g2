@@ -1,8 +1,8 @@
 {
   "package_id": "com.bitewise.nutrition",
   "edition": "202601",
-  "name": "BiteWise",
-  "version": "0.4.0",
+  "name": "Before You Eat",
+  "version": "0.5.0",
   "min_app_version": "2.2.9",
   "min_sdk_version": "0.0.14",
   "entrypoint": "index.html",
