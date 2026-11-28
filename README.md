@@ -9,7 +9,7 @@ A private, single-user hackathon MVP for Even Realities G2 + R1. Snap a meal/lab
 - Cloudflare Worker (JavaScript ES modules), D1 SQL migration, OpenAI vision/text structured responses and audio transcription.
 - Even Hub SDK 0.0.14 adapter, app manifest, Vite web frontend and G2 display menu.
 - Phone camera / album, G2 microphone push-to-talk, review, portion scaling, voice corrections, explicit save, idempotent meal writes.
-- Food/label analysis, context-aware menu advice, conversational follow-up, recent-meal recall, nine nutrition metrics, chronological date-filtered history, seven-day summary, preferences, JSON export and deletion.
+- Food/label analysis, context-aware menu advice, conversational follow-up, recent-meal recall, six visible nutrition metrics (nine retained in the data schema), chronological date-filtered history, seven-day summary, preferences, JSON export and deletion.
 - Private access token, per-instance daily AI-call ceiling, request size limits, output validation, missing-value handling, no raw image/audio retention in this app.
 - GitHub Actions for build and Cloudflare deploy, including EHPK packaging from a supplied Worker URL.
 
@@ -103,3 +103,11 @@ All routes except health require `Authorization: Bearer <APP_TOKEN>`.
 Official docs: https://hub.evenrealities.com/docs ; https://hub.evenrealities.com/docs/build/networking ; https://hub.evenrealities.com/docs/cli/builds ; https://developers.cloudflare.com/d1/get-started/ ; https://platform.openai.com/docs/overview .
 
 After the hackathon: native HealthKit companion or user-run Apple Shortcut with consent; proper multi-user auth and per-user data access; opt-in food database lookup; independent nutrient validation; item-by-item edit UI; finer-grained nutrition uncertainty and audit trail; better weekly/monthly trends; explicit retention controls. Do not add external integrations until hackathon eligibility is confirmed.
+
+### v0.5.4 display
+The home, meal preview, diary and daily goal editor prioritize calories, total sugar, protein, fibre, carbs and total fat. Added sugar, saturated fat and sodium remain in the stored nutrition records and JSON export for compatibility but are not dashboard metrics or active AI goals. The G2 uses a shared 2 × 3 grid with larger typography and bars; the existing ring input and image transport are unchanged.
+
+### v0.6.0: Ask Before You Eat
+The default G2 action is now **Ask / Log**. Tap, speak, and tap again to finish. Ask a question about today's logged intake, compare two foods (e.g. “Rice or two rotis?”), preview a possible meal, or describe something you consumed. A comparison shows estimated calories, total sugar and protein for each option plus the projected daily totals. Choose Preview 1 or Preview 2 to see the full six-nutrient impact. Only **Log meal** writes to the diary. Use Ask to follow up; Home clears the short conversation. The assistant uses the current logged diary, optional nutrition goals and recent meals; estimates and advice are not medical guidance. The phone remains optional for voice workflows while the Even Hub app is open and connected.
+
+Upgrade: deploy the Worker first (comparison response schema changed), then build and upload the new EHPK. No D1 migration or secret changes are required. Test voice questions, comparison, preview, discard and confirm on physical G2 before publishing.

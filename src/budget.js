@@ -1,6 +1,8 @@
-import {labels, unit, round} from './core.js';
-export const primaryKeys=['kcal','sugar','protein','addedSugar','fiber','satFat'];
-export const secondaryKeys=['carbs','fat','sodium'];
+import {labels, unit, round, keys} from './core.js';
+// Keep the storage schema backward compatible; only these six metrics are visible.
+export const allNutritionKeys=['kcal','sugar','protein','fiber','carbs','fat'];
+export const primaryKeys=allNutritionKeys;
+export const secondaryKeys=keys.filter(k=>!allNutritionKeys.includes(k));
 export const goalType=k=>['protein','fiber'].includes(k)?'target':'limit';
 export const shortLabels={kcal:'Calories',protein:'Protein',carbs:'Carbs',fat:'Total fat',sugar:'Total sugar',addedSugar:'Added sugar',fiber:'Fibre',satFat:'Sat. fat',sodium:'Sodium'};
 export function budget(t,k,goals,mealCount){
@@ -35,14 +37,14 @@ export function textBar(b,width=10){
 }
 export function nutritionPanel(t,goals,mealCount,ks){return ks.map(k=>{const b=budget(t,k,goals,mealCount);return budgetLine(b)+'\n'+textBar(b)}).join('\n')}
 // Four non-overlapping native text containers; only the action footer captures events.
-export function dashboardLayout({totals,goals,mealCount,secondary=false,action,index,count}){
-  const ks=secondary?secondaryKeys:primaryKeys;
+export function dashboardLayout({totals,goals,mealCount,action,index,count,reviewLines=null,heading=null}){
+  const ks=allNutritionKeys;
   const left=ks.filter((_,i)=>i%2===0),right=ks.filter((_,i)=>i%2===1);
-  const panel=k=>nutritionPanel(totals,goals,mealCount,k);
+  const panel=ks=>ks.map(k=>reviewLines?reviewLines[k]:budgetLine(budget(totals,k,goals,mealCount))).join('\n\n');
   return [
-    {containerID:2,containerName:'heading',xPosition:0,yPosition:0,width:576,height:32,content:`Before You Eat | ${secondary?'MORE NUTRITION':'TODAY'} | ${mealCount} ${mealCount===1?'meal':'meals'}`,isEventCapture:0,paddingLength:3,borderWidth:0},
+    {containerID:2,containerName:'heading',xPosition:0,yPosition:0,width:576,height:32,content:heading||`Before You Eat | TODAY | ${mealCount} ${mealCount===1?'meal':'meals'}`,isEventCapture:0,paddingLength:3,borderWidth:0},
     {containerID:3,containerName:'left',xPosition:0,yPosition:32,width:288,height:204,content:panel(left),isEventCapture:0,paddingLength:3,borderWidth:0},
     {containerID:4,containerName:'right',xPosition:288,yPosition:32,width:288,height:204,content:panel(right),isEventCapture:0,paddingLength:3,borderWidth:0},
-    {containerID:1,containerName:'main',xPosition:0,yPosition:236,width:576,height:52,content:`> ${action} (${index+1}/${count})\nSwipe: options | Tap: select`,isEventCapture:1,paddingLength:3,borderWidth:1,borderColor:5}
+    {containerID:1,containerName:'main',xPosition:0,yPosition:236,width:576,height:52,content:`> ${action} (${index+1}/${count})`,isEventCapture:1,paddingLength:3,borderWidth:1,borderColor:5}
   ];
 }
