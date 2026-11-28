@@ -21,3 +21,18 @@ export function compactNote(b){
   if(b.type==='limit'&&b.value===b.goal)return 'Limit reached';
   return `${b.remaining} ${b.unit} ${b.type==='target'?'to target':'remaining'}`;
 }
+
+// Use a common axis for the two segments and goal marker. Expand past the goal
+// instead of clipping the proposed meal when it would exceed the daily budget.
+export function impactGeometry(row){
+  const {current,meal,projected}=row;
+  if(projected.goal===null||projected.value===null)return null;
+  const a=current.value??0,b=meal.value??0;
+  const axis=Math.max(projected.goal,a+b);
+  return {used:a/axis,proposed:b/axis,marker:projected.goal/axis};
+}
+export function impactEquation(row){
+  const b=row.projected;
+  return `${amount(row.current)} + ${amount(row.meal)} → ${amount(b)}${b.goal===null?'':'/'+b.goal} ${b.unit}`;
+}
+export function itemAmount(row){return `${amount(row.meal)} ${row.meal.unit}`;}
