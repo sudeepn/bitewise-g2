@@ -17,6 +17,12 @@ export function budget(t,k,goals,mealCount){
   const remaining=goal!==null&&value!==null&&!missing?round(goal-value):null;
   return {key:k,label:labels[k],unit:unit(k),type,value,missing,partial,goal,ratio,percent,remaining};
 }
+// A single glanceable header, shared by graphical and native layouts.
+export function homeHeading(t,mealCount){
+  const b=budget(t,'kcal',{},mealCount);
+  const calories=b.value===null?'?':`${b.partial?'≥':''}${b.value}`;
+  return `Before You Eat · Today · ${mealCount} ${mealCount===1?'meal':'meals'} · ${calories} kcal`;
+}
 export function budgetNote(b){
   if(b.value===null)return 'Intake unknown';
   if(b.goal===null)return 'No '+b.type+' set';
@@ -42,7 +48,7 @@ export function dashboardLayout({totals,goals,mealCount,action,index,count,revie
   const left=ks.filter((_,i)=>i%2===0),right=ks.filter((_,i)=>i%2===1);
   const panel=ks=>ks.map(k=>reviewLines?reviewLines[k]:budgetLine(budget(totals,k,goals,mealCount))).join('\n\n');
   return [
-    {containerID:2,containerName:'heading',xPosition:0,yPosition:0,width:576,height:32,content:heading||`Before You Eat | TODAY | ${mealCount} ${mealCount===1?'meal':'meals'}`,isEventCapture:0,paddingLength:3,borderWidth:0},
+    {containerID:2,containerName:'heading',xPosition:0,yPosition:0,width:576,height:32,content:heading||homeHeading(totals,mealCount),isEventCapture:0,paddingLength:3,borderWidth:0},
     {containerID:3,containerName:'left',xPosition:0,yPosition:32,width:288,height:204,content:panel(left),isEventCapture:0,paddingLength:3,borderWidth:0},
     {containerID:4,containerName:'right',xPosition:288,yPosition:32,width:288,height:204,content:panel(right),isEventCapture:0,paddingLength:3,borderWidth:0},
     {containerID:1,containerName:'main',xPosition:0,yPosition:236,width:576,height:52,content:`> ${action} (${index+1}/${count})`,isEventCapture:1,paddingLength:3,borderWidth:1,borderColor:5}
