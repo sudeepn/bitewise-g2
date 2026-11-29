@@ -10,3 +10,4 @@
 
 nav{grid-template-columns:repeat(5,minmax(0,1fr))}input[type=checkbox]{width:auto}select{max-width:100%}a{overflow-wrap:anywhere}
 .preset-panel{background:#f3f7f2;border:1px solid #d7e0d6;border-radius:14px;padding:14px;margin:14px 0}.preset-panel select{display:block;width:100%;border:1px solid #cdd9ce;border-radius:10px;padding:10px;background:white;color:#183b2b}.preset-panel [hidden]{display:none!important}.preset-panel input[type=checkbox]{width:auto;vertical-align:middle}.preset-panel #presetMessage:empty{display:none}.preset-panel .goal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.live-voice{margin:12px 0;padding:14px;border:1px solid #bed3c1;border-radius:12px;background:#eaf4ea}.live-voice p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;margin:8px 0}

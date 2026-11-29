@@ -10,13 +10,13 @@ export const TILE_LAYOUT=LEGACY_TILES.map(t=>({...t,yPosition:t.yPosition+48}));
 export const COMPACT_TILES=LEGACY_COMPACT_TILES.map(t=>({...t,yPosition:144}));
 export const EVENT_LAYER={containerID:1,containerName:'main',xPosition:0,yPosition:240,width:576,height:48,zOrderIndex:1,content:'Before You Eat',isEventCapture:1,borderWidth:0,borderColor:0,paddingLength:2};
 export function legacyActionLayer(data,compact=false){
- const {options,selection}=data;const selected=options[selection];const action=selected?`> ${selected.label} (${selection+1}/${options.length})`:' ';
- const detail=data.kind==='decision'?`${data.suggestion?'Suggestion':'Quick Glance'} · Not logged\n${data.decision.meal.slice(0,70)}\n${data.note||data.decision.detail}`.slice(0,210):data.kind==='advice'?(data.answer?.kind==='coach'?'Connect':'Advice · Not logged'):data.kind==='compare'?'Compare · Not logged':data.kind==='review'?'This item: '+itemSummary(data)+'\nProjected: today + item → day / goal\nSolid: today · Lines: item':'';
+ const {options,selection}=data;const selected=options[selection];const action=data.kind==='voice'?(data.finishing?'Finishing…':'Tap: finish · Double tap: cancel'):selected?`> ${selected.label} (${selection+1}/${options.length})`:' ';
+ const detail=data.kind==='voice'?(data.status+'\n'+(data.transcript||'Start speaking…').slice(-180)+'\nTap: finish · Double tap: cancel'):data.kind==='decision'?`${data.suggestion?'Suggestion':'Quick Glance'} · Not logged\n${data.decision.meal.slice(0,70)}\n${data.note||data.decision.detail}`.slice(0,210):data.kind==='advice'?(data.answer?.kind==='coach'?'Connect':'Advice · Not logged'):data.kind==='compare'?'Compare · Not logged':data.kind==='review'?'This item: '+itemSummary(data)+'\nProjected: today + item → day / goal\nSolid: today · Lines: item':'';
  return {...EVENT_LAYER,yPosition:compact?144:240,height:compact?144:48,content:compact?[detail,action].filter(Boolean).join('\n'):action};
 }
 export function actionLayer(data,compact=false){
- const heading=data.kind==='decision'?`Before You Eat · ${data.suggestion?'Suggestion':'Quick Glance'} · Not logged`:data.kind==='advice'?(data.answer?.kind==='coach'?'Before You Eat · Connect':'Before You Eat · Advice'):data.kind==='compare'?'Before You Eat · Compare':data.kind==='review'?(data.suggestion?'Before You Eat · Suggestion · Not logged':'Before You Eat · Not logged'):homeHeading(totals((data.meals||[]).flatMap(m=>m.items)),(data.meals||[]).length);
- const detail=data.kind==='decision'?`\n${data.decision.meal.slice(0,70)}\n${data.decision.title} · ${data.decision.summary}\n${data.note||data.decision.detail}`.slice(0,245):data.kind==='advice'?`\n${data.answer?.message?.slice(0,180)||''}`:data.kind==='compare'?`\nEstimated servings · Not logged\n${data.message.slice(0,120)}`:data.kind==='review'?`\nThis item: ${itemSummary(data)}\nProjected: today + item → day / goal\nSolid: today · Lines: item`:'';
+ const heading=data.kind==='voice'?'Before You Eat · Ask / Log':data.kind==='decision'?`Before You Eat · ${data.suggestion?'Suggestion':'Quick Glance'} · Not logged`:data.kind==='advice'?(data.answer?.kind==='coach'?'Before You Eat · Connect':'Before You Eat · Advice'):data.kind==='compare'?'Before You Eat · Compare':data.kind==='review'?(data.suggestion?'Before You Eat · Suggestion · Not logged':'Before You Eat · Not logged'):homeHeading(totals((data.meals||[]).flatMap(m=>m.items)),(data.meals||[]).length);
+ const detail=data.kind==='voice'?`\n${data.status}\n${(data.transcript||'Start speaking…').slice(-175)}`:data.kind==='decision'?`\n${data.decision.meal.slice(0,70)}\n${data.decision.title} · ${data.decision.summary}\n${data.note||data.decision.detail}`.slice(0,245):data.kind==='advice'?`\n${data.answer?.message?.slice(0,180)||''}`:data.kind==='compare'?`\nEstimated servings · Not logged\n${data.message.slice(0,120)}`:data.kind==='review'?`\nThis item: ${itemSummary(data)}\nProjected: today + item → day / goal\nSolid: today · Lines: item`:'';
  return {...EVENT_LAYER,yPosition:0,height:compact?144:48,content:heading+(compact?detail:'')};
 }
 export const palette={preview:{bg:'#08120b',bright:'#b7ffc0',text:'#a9f7ad',muted:'#80ba87',line:'#365b3e',track:'#29462e',meal:'#5b8d61'},device:{bg:'#000000',bright:'#ffffff',text:'#eeeeee',muted:'#bbbbbb',line:'#666666',track:'#444444',meal:'#999999'}};
@@ -172,9 +172,14 @@ function advice(c,p,data){
  lines.slice(0,7).forEach((line,i)=>txt(c,line+(i===6&&lines.length>7?' …':''),12,100+i*21,17,p.text,500,'left',552));footer(c,p,data.options,data.selection);
 }
 function adviceCompact(c,p,data,top){const a=data.answer||{};decisionIcon(c,p,27,top+16,'info',24);fitText(c,a.title||(a.kind==='clarify'?'One question':'Nutrition advice'),46,top+22,18,p.bright,700,'left',510);const lines=wrapped(c,[a.message,...(a.options||[]).map(o=>o.name+': '+o.reason)].filter(Boolean).join('\n'),552,13);lines.slice(0,4).forEach((line,i)=>txt(c,line+(i===3&&lines.length>4?' …':''),12,top+38+i*14,13,p.text,500,'left',552));}
+function voiceLines(c,text,w,size,count){const lines=wrapped(c,text||'Start speaking…',w,size);const shown=lines.slice(-count);if(lines.length>count)shown[0]='… '+shown[0];return shown}
+function voiceMeter(c,p,data,y){const pattern=[.25,.6,.4,.8,.55,1,.7,.45,.9,.55,.35,.75,.5,.3,.2];pattern.forEach((v,i)=>{const h=3+Math.round(28*v*Math.max(0,Math.min(1,data.level||0)));rect(c,432+i*8,y-h/2,4,h,p.bright,1)})}
+function voice(c,p,data){header(c,p,'Before You Eat','ASK / LOG');rect(c,12,54,9,9,p.bright,4);fitText(c,data.status,29,65,17,p.bright,700,'left',388);voiceMeter(c,p,data,60);rect(c,12,82,552,144,p.track,6);rect(c,14,84,548,140,p.bg,5);voiceLines(c,data.transcript,522,21,5).forEach((line,i)=>txt(c,line,26,109+i*25,21,p.bright,400,'left',522));txt(c,'Nothing logged · '+(data.finishing?'Finalizing speech':'Tap to finish · Double tap to cancel'),12,236,12,p.muted,500,'left',552);voiceFooter(c,p,data)}
+function voiceFooter(c,p,data){rule(c,239,p);rect(c,14,250,268,28,p.text,4);txt(c,data.finishing?'Finishing…':'Finish & Analyze',148,269,16,p.bg,700,'center',260);txt(c,'Cancel (double tap)',426,269,15,p.text,500,'center',260)}
+function voiceCompact(c,p,data,top,legacy=false){fitText(c,data.status,12,top+18,17,p.bright,700,'left',410);voiceMeter(c,p,data,top+12);voiceLines(c,data.transcript,550,17,legacy?4:3).forEach((line,i)=>txt(c,line,12,top+41+i*19,17,p.text,400,'left',552));if(!legacy)voiceFooter(c,p,data)}
 function generic(c,p,data){const [title,...rest]=data.body.split('\n');header(c,p,title,'Before You Eat');const lines=wrapped(c,rest.join('\n'),550,17);const shown=lines.slice(0,9);if(lines.length>9)shown[8]+=' …';shown.forEach((s,i)=>txt(c,s,12,56+i*20,17,p.text,400,'left',552));footer(c,p,data.options,data.selection)}
 export function drawCanvas(canvas,data,mode='preview'){
- canvas.width=576;canvas.height=288;const c=canvas.getContext('2d');if(!c)throw Error('Canvas unavailable');const p=palette[mode];rect(c,0,0,576,288,p.bg);if(data.kind==='dashboard')dashboard(c,p,data);else if(data.kind==='review')review(c,p,data);else if(data.kind==='compare')compare(c,p,data);else if(data.kind==='decision')decision(c,p,data);else if(data.kind==='advice')advice(c,p,data);else generic(c,p,data);return canvas;
+ canvas.width=576;canvas.height=288;const c=canvas.getContext('2d');if(!c)throw Error('Canvas unavailable');const p=palette[mode];rect(c,0,0,576,288,p.bg);if(data.kind==='dashboard')dashboard(c,p,data);else if(data.kind==='review')review(c,p,data);else if(data.kind==='compare')compare(c,p,data);else if(data.kind==='decision')decision(c,p,data);else if(data.kind==='advice')advice(c,p,data);else if(data.kind==='voice')voice(c,p,data);else generic(c,p,data);return canvas;
 }
 // SDK >=0.0.12 transport: 2 gray pixels per byte, high nibble is left pixel.
 export function packGray4(rgba,width,height){
@@ -190,13 +195,13 @@ export async function sendTiles(bridge,tiles,previous={}){const next={...previou
 // Compact hardware-safe layout: 4 narrow tiles across the top, native controls below.
 export function drawLegacyCompact(canvas,data){
  canvas.width=576;canvas.height=288;const c=canvas.getContext('2d'),p=palette.device;rect(c,0,0,576,288,p.bg);
- if(data.kind==='dashboard')dashboardHeader(c,p,data);else header(c,p,'Before You Eat',data.kind==='compare'?'COMPARE · NOT LOGGED':data.suggestion?'SUGGESTION · NOT LOGGED':'NOT LOGGED');
+ if(data.kind==='voice'){header(c,p,'Before You Eat','ASK / LOG');voiceCompact(c,p,data,36,true);return canvas}if(data.kind==='dashboard')dashboardHeader(c,p,data);else header(c,p,'Before You Eat',data.kind==='compare'?'COMPARE · NOT LOGGED':data.suggestion?'SUGGESTION · NOT LOGGED':'NOT LOGGED');
  if(data.kind==='decision')decisionCompact(c,p,data,36,true);else if(data.kind==='advice')adviceCompact(c,p,data,36);else if(data.kind==='compare')compareGrid(c,p,data,38,true);else compactGrid(c,p,data,38,34);return canvas;
 }
 // Keep the previously working image dimensions and event-capture geometry.
 export function drawCompact(canvas,data){
  canvas.width=576;canvas.height=288;const c=canvas.getContext('2d'),p=palette.device;rect(c,0,0,576,288,p.bg);
- if(data.kind==='decision')decisionCompact(c,p,data,146);else if(data.kind==='advice')adviceCompact(c,p,data,146);else if(data.kind==='compare')compareGrid(c,p,data,146,true);else compactGrid(c,p,data,146,30);footer(c,p,data.options,data.selection);return canvas;
+ if(data.kind==='voice'){voiceCompact(c,p,data,146);return canvas}if(data.kind==='decision')decisionCompact(c,p,data,146);else if(data.kind==='advice')adviceCompact(c,p,data,146);else if(data.kind==='compare')compareGrid(c,p,data,146,true);else compactGrid(c,p,data,146,30);footer(c,p,data.options,data.selection);return canvas;
 }
 export const graphicsModes=['wide','compact','legacy-wide','legacy-compact'];
 export function graphicsLayout(data,mode){
